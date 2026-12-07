@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">DescendancyTracker</string>
+    <string name="process_text_label">Fill in DescendancyTracker</string>
+    <string name="share_label">Capture in DescendancyTracker</string>
+</resources>

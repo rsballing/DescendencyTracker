@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and higher. The database and backup copies are excluded from cloud backup and
+     device-to-device transfer; preferences may be backed up. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="backups/" />
+        <exclude domain="file" path="datastore/capture_session.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="backups/" />
+    </device-transfer>
+</data-extraction-rules>

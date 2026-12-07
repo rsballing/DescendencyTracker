@@ -1,0 +1,364 @@
+# Capture parser fixture corpus.
+#
+# Each case: "=== title", optional "armed: FIELD", "input:" followed by the exact text (until "expect:"),
+# then one expected fact per line:  FIELD = value   (use "?" as FIELD for a fact the planner must place),
+#                                   link: SITE url
+#                                   unclassified: text
+#                                   conflict: FIELD
+# Facts are compared as a set. The parser must pass every case before release.
+#
+# Milestone 1 replaces and extends these synthetic samples with real text copied from the
+# FamilySearch and Ancestry web sites and Android apps; every new failure report adds a case.
+
+=== PID with hyphen
+input:
+KWJ1-ABC
+expect:
+PID = KWJ1-ABC
+
+=== PID lower case with space
+input:
+kwj1 abc
+expect:
+PID = KWJ1-ABC
+
+=== PID with ID label
+input:
+ID: KWJ1-ABC
+expect:
+PID = KWJ1-ABC
+
+=== PID with zero-width characters and spaces
+input:
+  K​WJ1-ABC
+expect:
+PID = KWJ1-ABC
+
+=== Letters-only spaced text is not a PID unless PID is armed
+input:
+Mary Ann
+expect:
+PREFERRED_NAME = Mary Ann
+GIVEN_NAMES = Mary
+SURNAME = Ann
+
+=== Letters-only spaced text with PID armed
+armed: PID
+input:
+lzxk mnq
+expect:
+PID = LZXK-MNQ
+
+=== FamilySearch person URL
+input:
+https://www.familysearch.org/tree/person/details/KWJ1-ABC
+expect:
+PID = KWJ1-ABC
+link: FAMILYSEARCH https://www.familysearch.org/tree/person/details/KWJ1-ABC
+
+=== FamilySearch ark record is never a tree PID
+input:
+https://www.familysearch.org/ark:/61903/1:1:QVJ4-ABCD
+expect:
+link: FAMILYSEARCH https://www.familysearch.org/ark:/61903/1:1:QVJ4-ABCD
+
+=== Ancestry record URL
+input:
+https://www.ancestry.com/family-tree/person/tree/12345/person/67890/facts
+expect:
+link: ANCESTRY https://www.ancestry.com/family-tree/person/tree/12345/person/67890/facts
+
+=== Find a Grave URL
+input:
+https://www.findagrave.com/memorial/1234567/mary-jones
+expect:
+link: FIND_A_GRAVE https://www.findagrave.com/memorial/1234567/mary-jones
+
+=== Exact date day month year
+armed: BIRTH_DATE
+input:
+14 June 1904
+expect:
+BIRTH_DATE = 14 Jun 1904
+
+=== Exact date month day year
+armed: DEATH_DATE
+input:
+June 14, 1904
+expect:
+DEATH_DATE = 14 Jun 1904
+
+=== Exact date slashes
+armed: BIRTH_DATE
+input:
+6/14/1904
+expect:
+BIRTH_DATE = 14 Jun 1904
+
+=== Exact date ISO
+armed: BIRTH_DATE
+input:
+1904-06-14
+expect:
+BIRTH_DATE = 14 Jun 1904
+
+=== Month and year
+armed: BIRTH_DATE
+input:
+June 1904
+expect:
+BIRTH_DATE = Jun 1904
+
+=== Year only
+armed: DEATH_DATE
+input:
+1904
+expect:
+DEATH_DATE = 1904
+
+=== Unarmed date is left for the planner
+input:
+14 June 1904
+expect:
+? = 14 Jun 1904
+
+=== Qualified about
+armed: BIRTH_DATE
+input:
+abt 1850
+expect:
+BIRTH_DATE = abt 1850
+
+=== Qualified circa
+armed: BIRTH_DATE
+input:
+circa 1850
+expect:
+BIRTH_DATE = abt 1850
+
+=== Qualified before
+armed: DEATH_DATE
+input:
+bef 1900
+expect:
+DEATH_DATE = bef 1900
+
+=== Qualified between
+armed: BIRTH_DATE
+input:
+between 1850 and 1855
+expect:
+BIRTH_DATE = bet 1850 and 1855
+
+=== Life span en dash
+input:
+1850–1920
+expect:
+BIRTH_DATE = 1850
+DEATH_DATE = 1920
+
+=== Life span spaced hyphen
+input:
+1850 - 1920
+expect:
+BIRTH_DATE = 1850
+DEATH_DATE = 1920
+
+=== Life span b. d.
+input:
+b. 1850 d. 1920
+expect:
+BIRTH_DATE = 1850
+DEATH_DATE = 1920
+
+=== Life span ending in Deceased
+input:
+1850–Deceased
+expect:
+BIRTH_DATE = 1850
+
+=== Place with commas
+armed: BIRTH_PLACE
+input:
+Springville, Utah, Utah, United States
+expect:
+BIRTH_PLACE = Springville, Utah, Utah, United States
+
+=== Place unarmed is left for the planner
+input:
+Springville, Utah, Utah, United States
+expect:
+? = Springville, Utah, Utah, United States
+
+=== Name all caps is title-cased
+input:
+MARY ANN JONES
+expect:
+PREFERRED_NAME = Mary Ann Jones
+GIVEN_NAMES = Mary Ann
+SURNAME = Jones
+
+=== Name mixed case is kept
+input:
+Mary Ann McDonald
+expect:
+PREFERRED_NAME = Mary Ann McDonald
+GIVEN_NAMES = Mary Ann
+SURNAME = McDonald
+
+=== Ambiguous single word with Birth place armed is a place
+armed: BIRTH_PLACE
+input:
+Jordan
+expect:
+BIRTH_PLACE = Jordan
+
+=== Ambiguous single word with Name armed is a name
+armed: PREFERRED_NAME
+input:
+Jordan
+expect:
+PREFERRED_NAME = Jordan
+GIVEN_NAMES = Jordan
+
+=== Sex word
+input:
+Female
+expect:
+SEX = FEMALE
+
+=== Sex label
+input:
+Sex: M
+expect:
+SEX = MALE
+
+=== Multi-fact with middle dots
+input:
+John Smith · 1850–1920 · KWJ1-ABC
+expect:
+PREFERRED_NAME = John Smith
+GIVEN_NAMES = John
+SURNAME = Smith
+BIRTH_DATE = 1850
+DEATH_DATE = 1920
+PID = KWJ1-ABC
+
+=== Labelled birth date and place on one line
+input:
+Birth 14 June 1850 Springville, Utah
+expect:
+BIRTH_DATE = 14 Jun 1850
+BIRTH_PLACE = Springville, Utah
+
+=== Labelled lines as copied from a person page
+input:
+Birth
+14 June 1850
+Springville, Utah, Utah, United States
+Death
+3 March 1920
+Provo, Utah, Utah, United States
+expect:
+BIRTH_DATE = 14 Jun 1850
+BIRTH_PLACE = Springville, Utah, Utah, United States
+DEATH_DATE = 3 Mar 1920
+DEATH_PLACE = Provo, Utah, Utah, United States
+
+=== Label with colon and bullet separator
+input:
+Born: 14 Jun 1850 • Springville, Utah, United States
+expect:
+BIRTH_DATE = 14 Jun 1850
+BIRTH_PLACE = Springville, Utah, United States
+
+=== Person card with name, status and PID
+input:
+Mary Ann Jones
+Deceased
+1850–1920 • KWJ1-ABC
+expect:
+PREFERRED_NAME = Mary Ann Jones
+GIVEN_NAMES = Mary Ann
+SURNAME = Jones
+LIVING = false
+BIRTH_DATE = 1850
+DEATH_DATE = 1920
+PID = KWJ1-ABC
+
+=== Name followed by life span on one line
+input:
+John Henry Smith 1850–1920
+expect:
+PREFERRED_NAME = John Henry Smith
+GIVEN_NAMES = John Henry
+SURNAME = Smith
+BIRTH_DATE = 1850
+DEATH_DATE = 1920
+
+=== Two pieces claim the same field
+input:
+Birth: 1850
+Birth: 1851
+expect:
+BIRTH_DATE = 1850
+BIRTH_DATE = 1851
+conflict: BIRTH_DATE
+
+=== Free text with notes armed keeps the whole selection
+armed: NOTES
+input:
+Emigrated with her parents in 1862 and settled
+in Springville.
+expect:
+NOTES = Emigrated with her parents in 1862 and settled
+in Springville.
+
+=== PID arriving while notes armed goes to PID
+armed: NOTES
+input:
+KWJ1-ABC
+expect:
+PID = KWJ1-ABC
+
+=== Free text with nothing armed is unclassified
+input:
+see the 1880 census for more
+expect:
+unclassified: see the 1880 census for more
+
+=== Smart quotes are straightened
+armed: PREFERRED_NAME
+input:
+“Mary Ann O’Brien”
+expect:
+PREFERRED_NAME = Mary Ann O'Brien
+GIVEN_NAMES = Mary Ann
+SURNAME = O'Brien
+
+=== Christening counts as a birth event
+input:
+Christening 20 June 1850 Springville, Utah
+expect:
+BIRTH_DATE = 20 Jun 1850
+BIRTH_PLACE = Springville, Utah
+
+=== Shared FamilySearch page title and URL
+input:
+Mary Ann Jones (1850–1920) • FamilySearch
+https://www.familysearch.org/tree/person/details/KWJ1-ABC
+expect:
+PREFERRED_NAME = Mary Ann Jones
+GIVEN_NAMES = Mary Ann
+SURNAME = Jones
+BIRTH_DATE = 1850
+DEATH_DATE = 1920
+PID = KWJ1-ABC
+link: FAMILYSEARCH https://www.familysearch.org/tree/person/details/KWJ1-ABC
+
+=== Labelled place on its own line
+armed: DEATH_PLACE
+input:
+Place: Manti, Sanpete, Utah, United States
+expect:
+DEATH_PLACE = Manti, Sanpete, Utah, United States
